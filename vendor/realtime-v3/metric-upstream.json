@@ -25,5 +25,10 @@
     "web/src/realtime/encodedCache.ts": "ccf3a71cd59dd6a6a0bd795720de30b5fba048b4db3422e51a570dba9cf0c745",
     "web/src/continuous/qualityPlan.ts": "2a92c09d1c8cfdb9ed1b6ef61a25579b879d384f7099dca54fef5f311dc1f55c"
   },
+  "localActivityPlannerFiles": {
+    "web/src/continuous/qualityPlan.ts": "93a81ea4eead8436586d6989aeb0c26217dc91dc7e5c3ad04453c92249a772de",
+    "web/src/phrase/band-frame-range.ts": "071371c05ea6fdf69569f2313a45f8ac40256236c4586b22848db6868f99f887",
+    "web/src/v30/eq.ts": "e59f36f3257100d42622916c9c113375c7cc0f0a3a1865bec260ec81a38bc5b2"
+  },
   "clockSha256": "da4c97488f80b3f5272055991111d50069746997d2f1bd1732ca5ee55f5328d7"
 }

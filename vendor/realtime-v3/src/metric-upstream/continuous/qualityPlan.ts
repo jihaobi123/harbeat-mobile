@@ -4,13 +4,16 @@ import {requireBoundVocals} from '../vocal-overlap/planner'
 import {alignedVocalOverlap} from '../vocal-overlap/score'
 import {buildV30Eq} from '../v30/eq'
 import {nativeSegment} from './segments'
+import {bandFrameRange} from '../phrase/band-frame-range'
 export const AUTOMATIC_POLICY='continuous-auto-quality-v1'
 export type AutomaticPlanner=(a:Track,tracks:Track[],position:number,intent:Intent,ready:Set<string>,requireReady?:boolean)=>ReturnType<typeof planNext>&{planningPosition:number}
 
 // Source-bound acoustic proxies, not calibrated perceptual loudness or LUFS.
 function level(t:Track,start:number,end:number){
  let cursor=start,total=0,rms=0,low=0
- for(const f of t.alignment!.bandFrames){
+ const frames=t.alignment!.bandFrames,[first,last]=bandFrameRange(frames,start,end)
+ for(let i=first;i<last;i++){
+  const f=frames[i]
   const s=Math.max(start,f.start),e=Math.min(end,f.end);if(e<=s)continue
   if(Math.abs(s-cursor)>.005)throw Error('频段证据不连续')
   if([f.rmsDbfs,f.low].some(v=>v!==null&&!Number.isFinite(v)))throw Error('频段证据无效')

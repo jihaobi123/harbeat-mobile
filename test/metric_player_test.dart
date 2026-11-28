@@ -217,6 +217,64 @@ void main() {
     expect(c.nowPlaying!.id, 'nas:track-b');
     expect(audio.actions.where((m) => m.startsWith('play:')), isEmpty);
   });
+  for (final playDirectly in [true, false]) {
+    final action = playDirectly ? 'play request' : 'starting song';
+    test('a paused automatic handoff does not override a new $action',
+        () async {
+      final engine = MetricEngine();
+      final c = await setup(engine, ProbeAudio());
+      addTearDown(c.dispose);
+      await c.enableV3(mode: 'metric');
+      await c.togglePlayback();
+      engine.emit({
+        'pending': {'title': 'Cold', 'remaining': 8, 'locked': false},
+      });
+      await c.togglePlayback();
+      expect(c.isPlaying, isFalse);
+      expect(c.v3Pending, isNotNull);
+
+      final requested = c.v3Tracks.last;
+      if (playDirectly) {
+        await c.play(requested);
+      } else {
+        await c.metricCurrent(requested);
+        await c.togglePlayback();
+      }
+
+      expect(c.nowPlaying?.id, requested.id);
+      expect(c.isPlaying, isTrue);
+      expect(engine.arguments.lastWhere((a) => a['method'] == 'start'),
+          {'method': 'start', 'trackId': 'track-b'});
+      expect(engine.calls, isNot(contains('resume')));
+      expect((await c.localStore.read())['nowPlayingId'], requested.id);
+    });
+  }
+  test('a missing audio source keeps the requested track for retry', () async {
+    final engine = MetricEngine();
+    final c = await setup(engine, ProbeAudio());
+    addTearDown(c.dispose);
+    await c.enableV3(mode: 'metric');
+    await c.togglePlayback();
+    await c.togglePlayback();
+
+    const requested = Track(
+        id: 'nas:missing-source',
+        title: 'Temporarily unavailable',
+        artist: '',
+        style: 'Hip-Hop',
+        bpm: 100,
+        energy: null,
+        reason: '',
+        color: Colors.teal);
+    await c.play(requested);
+    expect(c.clientIssue, isNotNull);
+    expect(c.isPlaying, isFalse);
+    expect(c.nowPlaying?.id, requested.id);
+    await c.togglePlayback();
+    expect(c.isPlaying, isFalse);
+    expect(c.nowPlaying?.id, requested.id);
+    expect(engine.calls.where((m) => m == 'start'), hasLength(1));
+  });
   testWidgets(
       'Next directly requests a handoff while the left indicator stays automatic',
       (tester) async {

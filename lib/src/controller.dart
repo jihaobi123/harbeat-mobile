@@ -122,6 +122,7 @@ class AppController extends ChangeNotifier {
   StreamSubscription<Map<String, dynamic>>? _v3Subscription;
   bool v3Active = false;
   bool v3Loading = false;
+  bool _changingMetricTrack = false;
   String smartStyle = '';
   bool smartAutomatic = true;
   bool liveLayeringRequested = true;
@@ -389,12 +390,16 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> play(Track track) async {
+    if (_changingMetricTrack) return;
     if (v3Metric && v3Tracks.any((t) => t.id == track.id)) {
       if (v3State['current']?['id'] == track.id.substring(4)) {
         if (!isPlaying) await v3TogglePlayback();
-      } else if (!isPlaying && v3Pending == null) {
-        await metricCurrent(track);
-        if (nowPlaying?.id == track.id) await v3TogglePlayback();
+      } else if (!isPlaying &&
+          (v3Pending == null || canReplacePausedMetricTrack)) {
+        if (await metricCurrent(track)) {
+          await _v3Command('start', {'trackId': track.id.substring(4)});
+          prepareAutomaticMusic();
+        }
       } else {
         await metricSelectNext(track.id.substring(4));
       }
@@ -407,7 +412,7 @@ class AppController extends ChangeNotifier {
     if (audioBusy || applyingDirection) return;
     if (track.isNas && v3Supported && await playSmartTrack(track)) return;
     cancelDirection(message: '手机播放');
-    if (await _loadTrack(track)) {
+    if (await _loadRequestedTrack(track)) {
       _directionSessionActive = false;
       if (track.mixStyle != 'Local') {
         mixStyle = draftStyle = track.mixStyle;
@@ -419,6 +424,21 @@ class AppController extends ChangeNotifier {
       await _persist();
       notifyListeners();
     }
+  }
+
+  Future<bool> _loadRequestedTrack(Track track) async {
+    final wasPlaying = isPlaying;
+    final loaded = await _loadTrack(track);
+    if (!loaded && !wasPlaying && !_disposed) {
+      nowPlaying = track;
+      queueIndex = queue.indexOf(track.id);
+      _audioLoaded = false;
+      position = Duration.zero;
+      duration = Duration(milliseconds: track.durationMs ?? 0);
+      await _persist();
+      _changed();
+    }
+    return loaded;
   }
 
   Future<bool> _loadTrack(Track track) async {
@@ -498,26 +518,29 @@ class AppController extends ChangeNotifier {
       return;
     }
     if (audioBusy || applyingDirection) return;
+    final requested = nowPlaying;
     if (!isPlaying &&
         v3Supported &&
-        (nowPlaying?.isNas == true ||
-            (nowPlaying == null && nasRepository != null))) {
-      if (await prepareSmartPlayer(initial: nowPlaying)) {
+        (requested?.isNas == true ||
+            (requested == null && nasRepository != null))) {
+      if (await prepareSmartPlayer(initial: requested)) {
         await v3TogglePlayback();
         return;
       }
+      if (v3Active) return;
     }
     if (isPlaying) {
       cancelDirection(message: '已暂停，待切换操作已取消。');
       await audio.pause();
       isPlaying = false;
     } else {
-      final track = nowPlaying ??
+      final track = requested ??
+          nowPlaying ??
           _candidate(energy, mixStyle) ??
           tracks.where((t) => t.canPlay).firstOrNull;
       if (track == null) return;
       if (!_audioLoaded) {
-        await _loadTrack(track);
+        await _loadRequestedTrack(track);
       } else {
         await audio.resume();
         isPlaying = true;

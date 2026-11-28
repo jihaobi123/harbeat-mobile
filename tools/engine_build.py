@@ -32,7 +32,12 @@ def verify_metric_source(source):
     manifest = json.loads((source / 'metric-upstream.json').read_text(encoding='utf-8'))
     if sha256(source / 'public/v3-clock.js') != manifest['clockSha256']:
         raise ValueError('Metric audio clock differs')
-    for path, expected in manifest['files'].items():
+    activity_files = manifest.get('localActivityPlannerFiles', {})
+    if not set(activity_files) <= {
+        'web/src/continuous/qualityPlan.ts', 'web/src/phrase/band-frame-range.ts', 'web/src/v30/eq.ts',
+    }:
+        raise ValueError('Unexpected local activity planner override')
+    for path, expected in {**manifest['files'], **activity_files}.items():
         if sha256(source / 'src/metric-upstream' / path.removeprefix('web/src/')) != expected:
             raise ValueError('Metric source differs: ' + path)
     return manifest

@@ -234,6 +234,11 @@ export class ListenTransport extends LiveTransport {
   return{supported:true,mc:this.effects.mc,scratching:this.effects.scratching,canScratch,scratchReason,routing:scratchRouting,lastScratch:this.lastScratch,lastScratchTiming:this.lastScratchTiming}
  }
  setMC(enabled:boolean){this.effects.setMC(enabled);this.log('mc_mode',{enabled,lowpassHz:320,order:4,bassGain:1});this.notify()}
+ cancelScratch(){this.effects?.cancelScratch(true)}
+ override async togglePause(){
+  if(this.active&&!this.paused)this.cancelScratch()
+  await super.togglePause()
+ }
  scratch(){
   const began=performance.now(),{plan,at}=this.scratchPlan(),planned=performance.now(),pcm=this.excerpt(plan.sourceStart,plan.sourceDuration),copied=performance.now(),samples=renderScratch(pcm,this.ctx.sampleRate,plan),rendered=performance.now()
   const clip=this.ctx.createBuffer(samples.length,samples[0].length,this.ctx.sampleRate)
@@ -245,6 +250,6 @@ export class ListenTransport extends LiveTransport {
   if(wasMC)this.log('mc_mode',{enabled:false,reason:'scratch_response'})
   this.lastScratchTiming={renderMs:performance.now()-began,leadMs:(at-this.ctx.currentTime)*1000,planningMs:planned-began,copyMs:copied-planned,pcmMs:rendered-copied,bufferMs:buffered-rendered,scheduleMs:performance.now()-buffered};this.lastScratch=plan;this.log('scratch_response',{track:this.current!.id,plan,renderMs:performance.now()-began,scheduleLeadMs:(at-this.ctx.currentTime)*1000,contextStart:at,contextEnd:this.effects.lastScratchEnd,sourceSha256:this.current!.provenance?.masterSha256,routing:scratchRouting,backingGain:scratchRouting.originalGain});this.notify()
  }
- stop(invalidate=true){this.loopSession?.stop();this.liveSession?.stop();this.creativeRequestRevision++;this.competition?.cancel();this.competition?.clearActive();this.stemExecution?.stop();this.preludes?.clear();this.stemPreparation?.cancel();this.crossSession?.stop();this.effects?.cancelScratch(true);super.stop(invalidate)}
+ stop(invalidate=true){this.loopSession?.stop();this.liveSession?.stop();this.creativeRequestRevision++;this.competition?.cancel();this.competition?.clearActive();this.stemExecution?.stop();this.preludes?.clear();this.stemPreparation?.cancel();this.crossSession?.stop();this.cancelScratch();super.stop(invalidate)}
  dispose(){if(this.loopTimer!==null)clearInterval(this.loopTimer);this.loopSession?.dispose();if(this.liveTimer!==null)clearInterval(this.liveTimer);this.liveSession?.dispose();this.livePort?.dispose();this.liveBaselineOwner?.dispose();if(this.stemTimer!==null)clearInterval(this.stemTimer);this.stemExecution?.dispose();this.stemPreparation?.dispose();this.stemCache?.dispose();if(this.crossTimer!==null)clearInterval(this.crossTimer);this.crossSession?.dispose();super.dispose();this.effects?.dispose();this.restoreAudioPriority()}
 }

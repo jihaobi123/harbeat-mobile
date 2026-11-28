@@ -80,6 +80,12 @@ it('keeps a caller acceptance gate when selecting the actual nearby cue',async()
  expect(s.player.arm.mock.calls[0][0].plan.start).toBeGreaterThanOrEqual(20)
 })
 
+it('does not build a final plan when every nearby cue fails its score gate',()=>{
+ const {a,b}=setup()
+ expect(nearbyPlan(a,b,10)).not.toBeNull()
+ expect(nearbyPlan(a,b,10,new Set(),undefined,()=>null,18)).toBeNull()
+})
+
 it('finishes cold local input loading before choosing the actual nearby cue',async()=>{
  const s=setup();let cold=true
  const preload=vi.fn(async()=>{s.player.position+=5;cold=false})

@@ -187,7 +187,7 @@ extension RealtimeFlow on AppController {
   Map<String, dynamic> get continuousSelection => Map<String, dynamic>.from(
       continuousState['selection'] as Map? ?? const {});
   bool get v3Supported => realtimeEngine.supported;
-  bool get v3Busy => v3Loading || v3State['busy'] == true;
+  bool get v3Busy => v3Loading || _changingMetricTrack || v3State['busy'] == true;
   Map<String, dynamic>? get v3Pending => v3State['pending'] is Map
       ? Map<String, dynamic>.from(v3State['pending'] as Map)
       : null;
@@ -381,17 +381,36 @@ extension RealtimeFlow on AppController {
         if (label != null) 'label': label,
         if (query != null) 'query': query,
       });
-  Future<void> metricCurrent(Track track) async {
-    if (v3Pending != null) return;
-    if (v3State['current'] != null) {
-      await _v3Command('stop');
-      if (v3State['current'] != null) return;
+  bool get canReplacePausedMetricTrack =>
+      !isPlaying && v3State['paused'] == true && orderedSetState == null;
+
+  Future<bool> metricCurrent(Track track) async {
+    if (!v3Active ||
+        !v3Metric ||
+        v3Loading ||
+        _changingMetricTrack ||
+        (v3Pending != null && !canReplacePausedMetricTrack)) {
+      return false;
     }
-    nowPlaying = track;
-    queueIndex = queue.indexOf(track.id);
-    position = Duration.zero;
-    duration = Duration(milliseconds: track.durationMs ?? 0);
+    _changingMetricTrack = true;
     _changed();
+    try {
+      if (v3State['current'] != null) {
+        await _v3Command('stop');
+        if (v3Error != null || v3State['current'] != null || !v3Active) {
+          return false;
+        }
+      }
+      nowPlaying = track;
+      queueIndex = queue.indexOf(track.id);
+      position = Duration.zero;
+      duration = Duration(milliseconds: track.durationMs ?? 0);
+      await _persist();
+      return true;
+    } finally {
+      _changingMetricTrack = false;
+      _changed();
+    }
   }
 
   Future<void> continuousVolume(double value) =>
@@ -483,7 +502,7 @@ extension RealtimeFlow on AppController {
   }
 
   Future<void> v3TogglePlayback() async {
-    if (v3Loading || (!isPlaying && v3Busy)) return;
+    if (v3Loading || _changingMetricTrack || (!isPlaying && v3Busy)) return;
     if (isPlaying ||
         (v3State['buffering'] == true && v3State['paused'] != true)) {
       await _v3Command('pause');
@@ -511,7 +530,7 @@ extension RealtimeFlow on AppController {
     }
     if (v3Metric) {
       await disableV3();
-      if (!v3Active && await _loadTrack(track)) {
+      if (!v3Active && await _loadRequestedTrack(track)) {
         intentFeedback = '正在播放原曲；这首歌还没有可用的智能混音资料。';
         _changed();
       }

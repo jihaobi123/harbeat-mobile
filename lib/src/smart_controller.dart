@@ -53,8 +53,7 @@ extension SmartPlaybackFlow on AppController {
         'automatic': smartAutomatic,
       });
     }
-    if (initial != null) await metricCurrent(initial);
-    return true;
+    return initial == null || await metricCurrent(initial);
   }
 
   Future<bool> playSmartTrack(Track track) async {

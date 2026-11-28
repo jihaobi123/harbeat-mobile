@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "transitionPolicy": "musical-transition-competition-v1",
+  "transitionMethods": {
+    "original": {
+      "label": "原渐混后备",
+      "availability": "manual-fallback",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/session.ts",
+        "vendor/realtime-v3/src/mobile/original-quality.ts"
+      ]
+    },
+    "stem-handover": {
+      "label": "分轨交错交接",
+      "availability": "jetson-approval",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/stem-arrangement.ts",
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "bass": {
+      "label": "独立贝斯交接",
+      "availability": "jetson-approval",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "filter": {
+      "label": "旋律滤波",
+      "availability": "jetson-approval",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "yield": {
+      "label": "旋律让位",
+      "availability": "jetson-approval",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "vocal": {
+      "label": "人声保留后退出",
+      "availability": "jetson-approval",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "bass_filter": {
+      "label": "贝斯交接＋旋律滤波",
+      "availability": "jetson-approval",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "structural-cut": {
+      "label": "段落短切",
+      "availability": "cross-genre-profile",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/crossgenre/planner.ts",
+        "vendor/realtime-v3/src/mobile/competition/native-graph.ts"
+      ]
+    },
+    "echo-out": {
+      "label": "回声收尾",
+      "availability": "cross-genre-profile",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/crossgenre/planner.ts",
+        "vendor/realtime-v3/src/mobile/competition/native-graph.ts"
+      ]
+    },
+    "drum-bridge": {
+      "label": "鼓桥接歌",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/experiments.ts",
+        "vendor/realtime-v3/src/mobile/crossgenre/bridge.ts",
+        "vendor/realtime-v3/src/mobile/competition/native-graph.ts"
+      ]
+    },
+    "loop-ramp": {
+      "label": "鼓桥连续变速",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/experiments.ts",
+        "vendor/realtime-v3/src/mobile/crossgenre/bridge.ts",
+        "vendor/realtime-v3/src/mobile/competition/native-graph.ts"
+      ]
+    },
+    "half-double": {
+      "label": "半／双拍对位接歌",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/music.ts",
+        "vendor/realtime-v3/src/mobile/competition/experiments.ts"
+      ]
+    },
+    "drum-first": {
+      "label": "鼓先行",
+      "availability": "experimental-fixed-pairs",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/prelude.ts",
+        "vendor/realtime-v3/src/mobile/competition/candidates.ts",
+        "vendor/realtime-v3/src/mobile/device-execution.ts"
+      ]
+    },
+    "vinyl-brake": {
+      "label": "刹车停盘",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/exit-plans.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-experiments.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-graph.ts"
+      ]
+    },
+    "backspin-echo": {
+      "label": "倒转搓碟＋回声",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/exit-plans.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-experiments.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-graph.ts"
+      ]
+    },
+    "loop-roll": {
+      "label": "缩短循环 Roll",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/exit-plans.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-experiments.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-graph.ts"
+      ]
+    },
+    "reverb-out": {
+      "label": "混响收尾",
+      "availability": "experimental",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/competition/exit-plans.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-experiments.ts",
+        "vendor/realtime-v3/src/mobile/competition/exit-graph.ts"
+      ]
+    }
+  },
+  "effectLayers": {
+    "v30Eq": {
+      "label": "三段 EQ",
+      "planField": "v30Eq",
+      "sources": [
+        "vendor/realtime-v3/src/metric-upstream/v30/eq.ts",
+        "vendor/realtime-v3/src/mobile/device-graph.ts",
+        "vendor/realtime-v3/src/mobile/jetson-analysis.ts"
+      ]
+    }
+  },
+  "playbackModes": {
+    "loopExtension": {
+      "label": "器乐循环延长",
+      "buildFlag": "HARBEAT_LONGMIX_LAB",
+      "command": "loopExtension",
+      "approvalSchemas": [
+        "harbeat.loop-extension.v1"
+      ],
+      "sources": [
+        "vendor/realtime-v3/src/mobile/longmix/loop-contract.ts",
+        "vendor/realtime-v3/src/mobile/longmix/loop-catalog.ts",
+        "vendor/realtime-v3/src/mobile/longmix/loop-session.ts",
+        "vendor/realtime-v3/src/mobile/longmix/loop-graph.ts"
+      ],
+      "activeMethod": "loop-extension"
+    },
+    "liveLayering": {
+      "label": "双来源长混",
+      "command": "liveLayering",
+      "approvalSchemas": [
+        "harbeat.live-layering.v1",
+        "harbeat.live-layering-return.v1"
+      ],
+      "sources": [
+        "vendor/realtime-v3/src/mobile/longmix/live-contract.ts",
+        "vendor/realtime-v3/src/mobile/longmix/live-session.ts",
+        "vendor/realtime-v3/src/mobile/longmix/live-graph.ts"
+      ],
+      "activeMethod": "longmix",
+      "returnToAFlag": "HARBEAT_LONGMIX_LAB"
+    },
+    "multiLayering": {
+      "label": "多来源叠层与指定声部置换",
+      "buildFlag": "HARBEAT_LONGMIX_LAB",
+      "command": "multiLayering",
+      "approvalSchemas": [
+        "harbeat.multi-layering.v1",
+        "harbeat.role-replacement.v1"
+      ],
+      "sources": [
+        "vendor/realtime-v3/src/mobile/longmix/multi-catalog.ts",
+        "vendor/realtime-v3/src/mobile/longmix/multi-contract.ts",
+        "vendor/realtime-v3/src/mobile/longmix/role-contract.ts",
+        "vendor/realtime-v3/src/mobile/longmix/role-graph.ts"
+      ]
+    },
+    "dj-pair-reference": {
+      "label": "DJ 曲对参考",
+      "approvalSchemas": [
+        "harbeat.dj-pair-reference.v1"
+      ],
+      "sources": [
+        "vendor/realtime-v3/src/mobile/dj-reference/pair.ts",
+        "vendor/realtime-v3/src/mobile/dj-reference/pair-session.ts",
+        "vendor/realtime-v3/src/mobile/dj-reference/cue-eq.ts"
+      ]
+    },
+    "loopPreview": {
+      "label": "16 拍预览循环",
+      "flutterAction": "togglePracticeLoop",
+      "sources": [
+        "lib/src/phone_controller.dart"
+      ]
+    }
+  },
+  "liveControls": {
+    "mcMode": {
+      "label": "主持模式",
+      "command": "mcMode",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/performance-effects.ts",
+        "vendor/realtime-v3/src/mobile/listen-transport.ts"
+      ]
+    },
+    "scratch": {
+      "label": "搓碟回应",
+      "command": "scratch",
+      "sources": [
+        "vendor/realtime-v3/src/mobile/performance-effects.ts",
+        "vendor/realtime-v3/src/mobile/listen-transport.ts"
+      ]
+    }
+  },
+  "entrypoints": {
+    "competition": "vendor/realtime-v3/src/mobile/competition/session.ts",
+    "methodNames": "vendor/realtime-v3/src/mobile/competition/score.ts",
+    "deviceCommands": "vendor/realtime-v3/src/mobile/metric-engine.ts",
+    "approvalVerification": "vendor/realtime-v3/src/mobile/jetson-contract.ts",
+    "comparisonStatePath": [
+      "metric",
+      "strategyComparison"
+    ]
+  }
+}

@@ -8,7 +8,7 @@ import {fullVocalCollision} from './original-quality'
 import {loadPrepared} from './device-prepare'
 import {hasMethod} from './device-execution'
 import {buildV30Eq} from '../metric-upstream/v30/eq'
-export type NearbyOptions={player:MetricTransport;a:Track;b:Track;signal:AbortSignal;prepare:(plan:Plan,signal:AbortSignal)=>Promise<Prepared>;preload?:(plan:Plan,signal:AbortSignal)=>Promise<unknown>;material?:Plan;ready?:{result:Prepared;method:Method};onStatus?:(message:string)=>void;acceptPlan?:(plan:Plan)=>boolean;onCandidate?:(plan:Plan)=>void;scorePlan?:(plan:Plan)=>number;selectPlan?:(position:number,excluded:Set<string>)=>Plan|null;leadSeconds?:number}
+export type NearbyOptions={player:MetricTransport;a:Track;b:Track;signal:AbortSignal;prepare:(plan:Plan,signal:AbortSignal)=>Promise<Prepared>;preload?:(plan:Plan,signal:AbortSignal)=>Promise<unknown>;material?:Plan;ready?:{result:Prepared;method:Method};onStatus?:(message:string)=>void;acceptPlan?:(plan:Plan)=>boolean;onCandidate?:(plan:Plan)=>void;scorePlan?:(plan:Plan)=>number|null;selectPlan?:(position:number,excluded:Set<string>)=>Plan|null;leadSeconds?:number}
 function wait<T>(operation:Promise<T>,signal:AbortSignal){return new Promise<T>((resolve,reject)=>{
  const cleanup=()=>signal.removeEventListener('abort',abort),abort=()=>{cleanup();reject(signal.reason??new DOMException('已取消','AbortError'))}
  signal.addEventListener('abort',abort,{once:true});operation.then(x=>{cleanup();resolve(x)},e=>{cleanup();reject(e)});if(signal.aborted)abort()
@@ -16,7 +16,7 @@ function wait<T>(operation:Promise<T>,signal:AbortSignal){return new Promise<T>(
 const expired=()=>Object.assign(Error('准备期间接点已过，重新寻找后续接点'),{code:'cue_expired'})
 /** Restore formal entry-material selection before comparing future A points.
  * An earlier fractional timestamp cannot replace its B material or duration. */
-export function nearbyPlan(a:Track,b:Track,position:number,excluded=new Set<string>(),acceptPlan:(plan:Plan)=>boolean=()=>true,scorePlan?:(plan:Plan)=>number,budget?:number){
+export function nearbyPlan(a:Track,b:Track,position:number,excluded=new Set<string>(),acceptPlan:(plan:Plan)=>boolean=()=>true,scorePlan?:NearbyOptions['scorePlan'],budget?:number){
  const windows=b.windows.filter(w=>{const v=w.variants[a.id];return v&&v.rate>=.95&&v.rate<=1.05&&v.duration>=1&&v.duration<=32&&[2,4,8].includes(w.bars)})
  for(const limit of budget?[budget]:[18,60]){
   let remaining=windows
@@ -25,8 +25,11 @@ export function nearbyPlan(a:Track,b:Track,position:number,excluded=new Set<stri
    const anchor=result.best
    if(!anchor)break
    const candidates=result.candidates.filter(p=>p.window.id===anchor.window.id&&p.asset.sha256===anchor.asset.sha256&&p.duration===anchor.duration&&p.rate===anchor.rate&&p.start>=position+.5&&!excluded.has(p.id)&&!fullVocalCollision(a,b,p))
-   candidates.sort((x,y)=>(scorePlan?scorePlan(y)-scorePlan(x):y.score-x.score)||x.start-y.start||x.id.localeCompare(y.id))
-   for(const plan of candidates){try{const accepted={...plan,v30Eq:buildV30Eq(a,b,plan)};if(acceptPlan(accepted))return accepted}catch{excluded.add(plan.id)}}
+   const scored=candidates.flatMap(plan=>{
+    const score=scorePlan?scorePlan(plan):plan.score
+    return score===null?[]:[{plan,score}]
+   }).sort((x,y)=>y.score-x.score||x.plan.start-y.plan.start||x.plan.id.localeCompare(y.plan.id))
+   for(const {plan} of scored){try{const accepted={...plan,v30Eq:buildV30Eq(a,b,plan)};if(acceptPlan(accepted))return accepted}catch{excluded.add(plan.id)}}
    remaining=remaining.filter(w=>w.id!==anchor.window.id)
   }
  }

@@ -5,6 +5,7 @@ import {sourceBound} from '../metric-upstream/v30/planner'
 import {buildV30Eq} from '../metric-upstream/v30/eq'
 import {nearbyPlan} from './nearby'
 import {fullVocalCollision} from './original-quality'
+import {bandFrameRange} from '../metric-upstream/phrase/band-frame-range'
 
 export const SMART_POLICY='mobile-direction-quality-v3'
 export const styleKey=(value:string)=>value.toLocaleLowerCase().replace(/[\s_-]/g,'')
@@ -42,7 +43,9 @@ export function shortlist(entries:LibraryEntry[],current:LibraryEntry,style:stri
 export function measuredLevel(track:Track,start:number,end:number):number|null {
  if(!sourceBound(track)||track.alignment!.source.reportId!==track.reportId||end<=start||start<0||end>track.duration+.002)return null
  let cursor=start,power=0,covered=0
- for(const f of track.alignment!.bandFrames){
+ const frames=track.alignment!.bandFrames,[first,last]=bandFrameRange(frames,start,end)
+ for(let i=first;i<last;i++){
+  const f=frames[i]
   const s=Math.max(start,f.start),e=Math.min(end,f.end);if(e<=s)continue
   if(!Number.isFinite(s)||!Number.isFinite(e)||Math.abs(s-cursor)>.005||f.rmsDbfs===undefined||f.rmsDbfs!==null&&!Number.isFinite(f.rmsDbfs))return null
   power+=(f.rmsDbfs===null?0:10**(f.rmsDbfs/10))*(e-s);covered+=e-s;cursor=e
@@ -96,7 +99,7 @@ export function rankNearbyChoices(a:Track,tracks:Track[],position:number,energy:
  const choices:SmartChoice[]=[],rejected:string[]=[]
  for(const budget of [18,60]){
   for(const b of tracks){
-   const plan=nearbyPlan(a,b,position,new Set(),p=>!!choiceForPlan(a,b,p,energy),p=>choiceForPlan(a,b,p,energy)?.score??-Infinity,budget)
+   const plan=nearbyPlan(a,b,position,new Set(),undefined,p=>choiceForPlan(a,b,p,energy)?.score??null,budget)
    const choice=plan?choiceForPlan(a,b,plan,energy):null
    if(choice)choices.push({...choice,nearbyBudget:budget})
   }

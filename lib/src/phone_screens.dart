@@ -1329,7 +1329,8 @@ class _MetricSetup extends StatelessWidget {
                   child: Text('${t['title']} · ${t['bpm']} BPM',
                       maxLines: 1, overflow: TextOverflow.ellipsis)))
               .toList(),
-          onChanged: working || locked || c.v3Busy
+          onChanged: c.v3Busy ||
+                  (!c.canReplacePausedMetricTrack && (working || locked))
               ? null
               : (id) {
                   if (id != null) {

@@ -302,7 +302,30 @@ export class ListenRun{
  async seek(position:number){if(this.player?.gate.locked)throw Error('交接完成后可调整播放进度');this.cancelTail();this.manual=false;this.revision++;this.selectionRevision++;this.next.clear();this.orderedSet?.resetPreparation();this.player?.cancelPreparation();await this.player?.seek(position);this.autoAt=0;this.excluded.clear();this.suggest()}
  async pause(){if(this.tailController)this.cancelTail();this.manual=false;this.revision++;this.working=false;const p=this.player;if(p?.busy&&!p.current){p.stop();await p.ctx.suspend()}else if(p&&!p.paused)await p.togglePause();this.save();this.changed()}
  async resume(){const p=await this.ensure();if(p.paused)await p.togglePause();if(this.next.state.id&&this.next.state.status==='idle')void this.selectOne(this.next.state.id);this.autoAt=0;this.changed()}
- async pauseForHost(reason='host-inactive'){this.cacheController?.abort();if(this.tailController)this.cancelTail();this.manual=false;this.revision++;this.working=false;this.selectionRevision++;this.next.cancelPending();this.orderedSet?.resetPreparation();const p=this.player;p?.cancelPreparation();if(p){if(p.busy){if(p.current)p.cancel();else p.stop()}p.paused=!!p.current;await p.ctx.suspend();p.log('mobile_suspend',{reason});this.save()}this.changed()}
+ async pauseForHost(reason='host-inactive'){
+  this.cacheController?.abort()
+  if(this.tailController)this.cancelTail()
+  this.manual=false
+  this.revision++
+  this.working=false
+  this.selectionRevision++
+  this.next.cancelPending()
+  this.orderedSet?.resetPreparation()
+  const p=this.player
+  if(p){
+   p.cancelPreparation()
+   if(p.busy){
+    if(p.current)p.cancel()
+    else p.stop()
+   }
+   p.cancelScratch()
+   p.paused=!!p.current
+   await p.ctx.suspend()
+   p.log('mobile_suspend',{reason})
+   this.save()
+  }
+  this.changed()
+ }
  cancel(){if(this.player?.gate.locked)throw Error('交接已开始，暂停可暂停整个时间轴');this.cancelTail();this.manual=false;this.selectionRevision++;this.player?.cancel();this.player?.cancelLivePreparation?.();this.player?.cancelPreparation();this.next.clear();this.autoAt=(this.player?.position??0)+15;this.changed()}
  stop(){this.cancelTail();const set=this.orderedSet;set?.close();this.orderedSet=null;this.revision++;this.sessionRevision++;this.selectionRevision++;this.manual=false;this.working=false;this.next.clear();this.player?.stop();if(set)this.configurePairs();this.lastCurrent=null;this.nextAfterLoop=false;this.played.clear();this.recent=[];this.excluded.clear();this.save();this.changed()}
  setVolume(value:number){if(!Number.isFinite(value))throw Error('音量无效');this.volume=Math.max(0,Math.min(1,value));this.player?.setVolume(this.volume);this.changed()}

@@ -7,7 +7,7 @@ function fixture(ids=['a','b','c']){
  const tracks=ids.map(id=>({id,title:id,bpm:100,duration:240,native:{},windows:[],bars:[]}))
  const index:any={schema:'harbeat.continuous-library.v1',tracks:tracks.map(t=>({...t,collection:'web',styleLabels:['Hip-Hop'],detailUrl:t.id+'.json',playStatus:'ready',mixStatus:'ready'}))}
  const p:any={current:tracks[0],tracks,playing:true,paused:false,busy:false,pending:null,position:40,automaticStart:200,ctx:{currentTime:0,state:'running',suspend:vi.fn(async()=>{})},gate:{locked:false},cache:{sizeMB:0},logs:[],
- initialize:vi.fn(async()=>{}),setVolume:vi.fn(),cancel:vi.fn(),cancelAutomatic:vi.fn(),cancelPreparation:vi.fn(),prepareNext:vi.fn(async()=>{}),prepareAutomatic:vi.fn(async(ids:string[])=>ids[0]),queueSetContinuation:vi.fn(async()=>{}),request:vi.fn(async()=>{}),start:vi.fn(async()=>{}),stop:vi.fn(),togglePause:vi.fn(async()=>{p.paused=!p.paused}),seek:vi.fn(async()=>{}),export:()=>({}),dispose:vi.fn(),log:vi.fn()}
+ initialize:vi.fn(async()=>{}),setVolume:vi.fn(),cancel:vi.fn(),cancelAutomatic:vi.fn(),cancelPreparation:vi.fn(),cancelScratch:vi.fn(),prepareNext:vi.fn(async()=>{}),prepareAutomatic:vi.fn(async(ids:string[])=>ids[0]),queueSetContinuation:vi.fn(async()=>{}),request:vi.fn(async()=>{}),start:vi.fn(async()=>{}),stop:vi.fn(),togglePause:vi.fn(async()=>{p.paused=!p.paused}),seek:vi.fn(async()=>{}),export:()=>({}),dispose:vi.fn(),log:vi.fn()}
  const run=new ListenRun(index,new URL('https://appassets.androidplatform.net/listen/'),vi.fn(),undefined,()=>p,async(file:string)=>({track:tracks.find(t=>file===t.id+'.json')}))
  run.player=p
  return{run,p,tracks,index}

@@ -2,11 +2,13 @@ import type {Track,Plan} from '../realtime/planner'
 import type {EqPoint} from '../phrase/types'
 import type {V30Eq} from './types'
 import {sourceBound} from './planner'
+import {bandFrameRange} from '../phrase/band-frame-range'
 const bands=['low','mid','high'] as const
 const clamp=(v:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,v))
 function sample(t:Track,start:number,end:number){
  const sums={low:0,mid:0,high:0},rows:number[]=[];let cover=0,cursor=start
- for(const [i,f] of (t.alignment?.bandFrames||[]).entries()){const s=Math.max(start,f.start),e=Math.min(end,f.end);if(e<=s)continue;if(s>cursor+.005)throw Error(t.title+' 频段数据有空缺');if(s<cursor-.005)throw Error(t.title+' 频段数据时间重复');for(const band of bands){const v=f[band];if(v!==null&&!Number.isFinite(v))throw Error('频段功率无效');sums[band]+=(e-s)*(v===null?0:10**(v/10))}cover+=e-s;cursor=e;rows.push(i+1)}
+ const frames=t.alignment?.bandFrames||[],[first,last]=bandFrameRange(frames,start,end)
+ for(let i=first;i<last;i++){const f=frames[i],s=Math.max(start,f.start),e=Math.min(end,f.end);if(e<=s)continue;if(s>cursor+.005)throw Error(t.title+' 频段数据有空缺');if(s<cursor-.005)throw Error(t.title+' 频段数据时间重复');for(const band of bands){const v=f[band];if(v!==null&&!Number.isFinite(v))throw Error('频段功率无效');sums[band]+=(e-s)*(v===null?0:10**(v/10))}cover+=e-s;cursor=e;rows.push(i+1)}
  if(cover<end-start-.005||cover<=0)throw Error(t.title+' 缺少所需频段数据')
  return {power:{low:sums.low/cover,mid:sums.mid/cover,high:sums.high/cover},rows,start,end}
 }
